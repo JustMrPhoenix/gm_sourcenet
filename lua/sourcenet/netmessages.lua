@@ -463,7 +463,11 @@ NET_MESSAGES = {
 				local gamemode = read:ReadString()
 				write:WriteString(gamemode)
 
-				SourceNetMsg(string.format("svc_ServerInfo %i,%i,%i,%i,%i,%i,%s,%i,%i,%i,%s,%s,%s,%s,%s,%s,%s\n", version, servercount, sourcetv, dedicated, serverclientcrc, maxclasses, servermapmd5, playernum, maxclients, interval_per_tick, string.char(platform), gamedir, levelname, skyname, hostname, loadingurl, gamemode))
+				-- Added by a 2026 engine update; meaning unknown
+				local unknown = read:ReadShort()
+				write:WriteShort(unknown)
+
+				SourceNetMsg(string.format("svc_ServerInfo %i,%i,%i,%i,%i,%i,%s,%i,%i,%i,%s,%s,%s,%s,%s,%s,%s,%i\n", version, servercount, sourcetv, dedicated, serverclientcrc, maxclasses, servermapmd5, playernum, maxclients, interval_per_tick, string.char(platform), gamedir, levelname, skyname, hostname, loadingurl, gamemode, unknown))
 			end
 		},
 
@@ -534,10 +538,11 @@ NET_MESSAGES = {
 				local tablename = read:ReadString()
 				write:WriteString(tablename)
 
-				local maxentries = read:ReadWord()
-				write:WriteWord(maxentries)
+				-- Sent as log2(maxentries) in 5 bits, not as a word
+				local maxentriesbits = read:ReadUInt(5)
+				write:WriteUInt(maxentriesbits, 5)
 
-				local size = log2(maxentries) + 1
+				local size = maxentriesbits + 1
 				local entries = read:ReadUInt(size)
 				write:WriteUInt(entries, size)
 

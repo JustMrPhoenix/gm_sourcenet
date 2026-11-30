@@ -57,7 +57,11 @@ typedef enum
 
 #define MAX_FRAGMENT_SIZE 256
 
-#define MAX_SUBCHANNELS 8
+// GMod raised this from the SDK's 8; the number in use is per-channel (m_nSubChannels).
+#define MAX_SUBCHANNELS 16
+
+// GMod's engine has one more message group than the SDK's INetChannelInfo::TOTAL (13).
+#define NET_MSG_GROUPS 14
 
 #define MAX_FILE_SIZE 0x3FFFFFF
 
@@ -115,7 +119,7 @@ public:
 	typedef struct netframe_s
 	{
 		// Data received from server
-		float time;			// net_time received/send
+		double time;		// net_time received/send
 		int size;			// total size in bytes
 		float latency;		// raw ping for this packet, not cleaned. set when acknowledged otherwise -1.
 		float avg_latency;	// averaged ping for this packet
@@ -123,7 +127,7 @@ public:
 		int choked;			// number of previously chocked packets
 		int dropped;
 		float m_flInterpolationAmount;
-		unsigned short msggroups[INetChannelInfo::TOTAL];	// received bytes for each message group
+		unsigned short msggroups[NET_MSG_GROUPS];	// received bytes for each message group
 	} netframe_t;
 
 	typedef struct
@@ -227,13 +231,8 @@ public:
 	// packet history
 	netflow_t m_DataFlow[MAX_FLOWS];
 
-	// LAYOUT FIX: the current GMod engine carries 0xE0 more bytes in the m_DataFlow region
-	// than this reconstruction models. A blind pad realigns the following fields
-	// (m_SubChannels @ 0x34C, m_Name @ 0x24C4). 32-bit- and engine-version-specific.
-	uint8_t m_sourcenet_layout_pad[0xE0];
-
 	// total bytes for each message group
-	int32_t m_MsgStats[INetChannelInfo::TOTAL];
+	int32_t m_MsgStats[NET_MSG_GROUPS];
 
 	// packets lost before getting last update (was global net_drop)
 	int32_t m_PacketDrop;
@@ -261,4 +260,14 @@ public:
 	int32_t m_nMaxRoutablePayloadSize;
 
 	int32_t m_nSplitPacketSequence;
+
+	// Set/checked in ProcessPacketHeader; purpose unknown.
+	bool m_bUnknown2724;
+
+	int32_t m_nProtocolVersion;
+	// bytes per fragment: 4096, or 256 on loopback
+	int32_t m_nFragmentSize;
+	// subchannels in use (<= MAX_SUBCHANNELS): 16, or 8 on loopback
+	int32_t m_nSubChannels;
 };
+

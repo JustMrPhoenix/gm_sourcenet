@@ -138,14 +138,16 @@ namespace NetMessage
 	{
 		LUA->GetField( GarrysMod::Lua::INDEX_REGISTRY, table_name );
 
-		// Runs on every disconnect via the Shutdown hook. A drifted net.hpp layout makes
-		// Count() garbage; bail on an implausible count to avoid dereferencing wild pointers.
-		const int32_t count = netchan->m_NetMessages.Count( );
-		if( count >= 0 && count <= 4096 )
+		// Runs on every disconnect via the Shutdown hook. A drifted net.hpp layout makes the
+		// vector garbage; bail unless it looks self-consistent to avoid dereferencing wild pointers.
+		const CUtlVector<INetMessage *> &messages = netchan->m_NetMessages;
+		const int32_t count = messages.Count( );
+		if( messages.Base( ) != nullptr && count > 0 && count <= 4096 &&
+			count <= messages.NumAllocated( ) )
 		{
 			for( int32_t k = 0; k < count; ++k )
 			{
-				LUA->PushUserdata( netchan->m_NetMessages[k] );
+				LUA->PushUserdata( messages[k] );
 				LUA->PushNil( );
 				LUA->SetTable( -3 );
 			}
